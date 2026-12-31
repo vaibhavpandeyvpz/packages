@@ -1,0 +1,14 @@
+Source: hooman-desktop
+Section: devel
+Priority: optional
+Maintainer: Vaibhav Pandey <contact@vaibhavpandey.com>
+Build-Depends: debhelper-compat (= 13), zstd
+Standards-Version: 4.7.0
+Homepage: https://vaibhavpandey.com/hooman/
+Rules-Requires-Root: no
+
+Package: hooman-desktop
+Architecture: amd64
+Depends: ${misc:Depends}, libgtk-3-0t64, libnotify4, libnss3, libxss1, libxtst6, xdg-utils, libatspi2.0-0t64, libuuid1, libsecret-1-0, libasound2t64, libgbm1
+Description: Local-first AI coding agent
+ Edit files, run tests and review changes with local or hosted models.

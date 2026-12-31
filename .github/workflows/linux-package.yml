@@ -1,0 +1,121 @@
+name: Linux package
+on:
+  workflow_call:
+    inputs:
+      app:
+        required: true
+        type: string
+      channel:
+        required: true
+        type: string
+      publish:
+        required: true
+        type: boolean
+env:
+  APP: ${{ inputs.app }}
+  CHANNEL: ${{ inputs.channel }}
+  PUBLISH: ${{ inputs.publish }}
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      version: ${{ steps.plan.outputs.version }}
+      name: ${{ steps.plan.outputs.name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node --test release/*.test.mjs
+      - if: inputs.channel == 'apt'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash debian/prior.sh
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SNAP_CLASSIC_APPROVED: ${{ vars.SNAP_CLASSIC_APPROVED }}
+        run: node release/linux.mjs
+      - if: steps.plan.outputs.build == 'true'
+        env:
+          NAME: ${{ steps.plan.outputs.name }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          if [[ $CHANNEL == ppa ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends debhelper zstd
+          fi
+          if [[ $CHANNEL == snap ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y squashfs-tools snapd
+          fi
+          bash release/build-linux.sh
+      - if: steps.plan.outputs.build == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.app }}-${{ inputs.channel }}
+          overwrite: true
+          path: output/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    if: needs.build.outputs.build == 'true' && (inputs.channel != 'arch' || inputs.publish)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    concurrency:
+      group: linux-${{ inputs.channel }}-publisher
+      cancel-in-progress: false
+    environment: linux-publishing
+    permissions:
+      contents: write
+    env:
+      NAME: ${{ needs.build.outputs.name }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: ${{ inputs.channel == 'arch' }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.app }}-${{ inputs.channel }}
+          path: output
+      - if: inputs.channel == 'apt'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash debian/prior.sh
+      - if: inputs.channel == 'apt'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.APT_SIGNING_PASSWORD }}
+        run: bash debian/publish.sh
+      - if: inputs.channel == 'arch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash aur/publish.sh
+      - if: inputs.channel == 'ppa'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends devscripts dput
+      - if: inputs.channel == 'ppa'
+        env:
+          SIGNING_KEY: ${{ secrets.PPA_SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.PPA_SIGNING_PASSWORD }}
+        run: bash ubuntu/publish.sh
+      - if: inputs.channel == 'snap'
+        run: sudo snap install snapcraft --classic
+      - if: inputs.channel == 'snap'
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: bash snap/publish.sh

@@ -1,0 +1,27 @@
+#!/usr/bin/make -f
+export PATH := $(CURDIR)/vendor/opt/Hooman/resources/runtime:$(PATH)
+
+%:
+	dh $@ --buildsystem=none
+
+override_dh_auto_build:
+	tar --zstd -xf dependencies.tar.zst
+	cd src/desktop && node scripts/build-main.mjs && node node_modules/vite/bin/vite.js build
+	test -s src/desktop/dist/renderer/index.html
+	test -s src/desktop/dist/main/main.js
+
+override_dh_auto_install:
+	cp -a src/desktop/dist vendor/opt/Hooman/resources/app/
+	mkdir -p debian/hooman-desktop/usr/bin
+	cp -a vendor/opt vendor/usr debian/hooman-desktop/
+	ln -s /opt/Hooman/hooman-desktop debian/hooman-desktop/usr/bin/hooman-desktop
+	install -Dm644 vendor/opt/Hooman/resources/apparmor-profile debian/hooman-desktop/etc/apparmor.d/hooman-desktop
+
+override_dh_auto_clean:
+	rm -rf vendor node_modules src/desktop/dist src/desktop/node_modules src/vscode/node_modules
+
+# Keep the bundled Electron and Node runtimes intact.
+override_dh_strip override_dh_dwz override_dh_shlibdeps override_dh_usrlocal override_dh_compress override_dh_strip_nondeterminism:
+
+override_dh_builddeb:
+	dh_builddeb -- -Zzstd -z6

@@ -9,24 +9,24 @@ trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
 arch=${3:-amd64}
 case "$arch" in
-  amd64) apps=(apkstudio hooman) ;;
+  amd64) apps=("$APP") ;;
   arm64) apps=(hooman) ;;
   *) echo "Unsupported architecture $arch" >&2; exit 1 ;;
 esac
 for id in "${apps[@]}"; do
   if [ "$id" = apkstudio ]; then
-    ver=7.0.1; lic=LGPL-3.0-only; title='APK Studio'
+    ver=$4; lic=LGPL-3.0-only; title='APK Studio'
     desc='Inspect Android apps, edit resources and rebuild APKs using your local Android tools.'
     summary='Desktop IDE for Android application packages'
     bin=opt/apkstudio/usr/bin/apkstudio
-    deb=apkstudio_7.0.1-1_amd64.deb
+    deb=apkstudio_${ver}-1_amd64.deb
     icon=apkstudio; appdir=apkstudio
   else
-    ver=1.79.0; lic=MIT; title=Hooman
+    ver=$4; lic=MIT; title=Hooman
     desc='Edit files, run tests and review changes in local projects with a local or hosted model.'
     summary='Local-first AI coding agent'
     bin=opt/Hooman/hooman-desktop
-    deb="hooman-desktop_1.79.0_${arch}.deb"
+    deb="hooman-desktop_${ver}_${arch}.deb"
     icon=hooman-desktop; appdir=Hooman
   fi
   mkdir -p "$id"/meta/gui

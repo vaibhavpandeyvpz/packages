@@ -20,7 +20,7 @@ export function compare(a, b) {
 }
 
 // Construct URLs from trusted names. Never interpolate release text into scripts.
-export function release(app, data) {
+export function releaseAssets(app, data) {
   assert(Object.hasOwn(apps, app));
   assert(!data.draft && !data.prerelease && data.published_at, 'Release is not published and stable');
   const v = data.tag_name.slice(1);
@@ -34,6 +34,11 @@ export function release(app, data) {
       /^sha256:[\da-f]{64}$/.test(a.digest), `Incomplete or unexpected asset ${name}`);
     return { url, hash: a.digest.slice(7) };
   };
+  return { version: v, asset };
+}
+
+export function release(app, data) {
+  const { version: v, asset } = releaseAssets(app, data);
   const desktop = `hoomanjs-desktop-${v}`;
   return {
     app, version: v,

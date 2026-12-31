@@ -1,0 +1,36 @@
+name: Linux release coordinator
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        type: choice
+        options: [all, apkstudio, hooman]
+        default: all
+        description: Application
+      channel:
+        type: choice
+        options: [all, apt, arch, ppa, snap]
+        default: all
+        description: Linux distribution channel
+      publish:
+        type: boolean
+        default: false
+        description: Publish validated updates
+permissions:
+  contents: write
+concurrency:
+  group: linux-releases
+  cancel-in-progress: false
+jobs:
+  linux:
+    if: github.repository == 'vaibhavpandeyvpz/packages' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON((inputs.app == 'all' || !inputs.app) && '["apkstudio","hooman"]' || format('["{0}"]', inputs.app)) }}
+        channel: ${{ fromJSON((inputs.channel == 'all' || !inputs.channel) && '["apt","arch","ppa","snap"]' || format('["{0}"]', inputs.channel)) }}
+    uses: ./.github/workflows/linux-package.yml
+    with:
+      app: ${{ matrix.app }}
+      channel: ${{ matrix.channel }}
+      publish: ${{ github.event_name == 'schedule' || inputs.publish }}
