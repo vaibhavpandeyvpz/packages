@@ -25,7 +25,6 @@ jobs:
       build: ${{ steps.plan.outputs.build }}
       version: ${{ steps.plan.outputs.version }}
       name: ${{ steps.plan.outputs.name }}
-      snap_arches: ${{ steps.plan.outputs.snap_arches }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -42,7 +41,6 @@ jobs:
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          SNAP_CLASSIC_APPROVED: ${{ vars.SNAP_CLASSIC_APPROVED }}
         run: node release/linux.mjs
       - name: Install source packaging tools
         if: steps.plan.outputs.build == 'true' && inputs.channel == 'ppa'
@@ -66,7 +64,7 @@ jobs:
           compression-level: 0
 
   publish:
-    if: needs.build.outputs.build == 'true' && (inputs.channel != 'arch' || inputs.publish)
+    if: needs.build.outputs.build == 'true'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -82,8 +80,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ inputs.channel == 'arch' && 'main' || github.sha }}
-          persist-credentials: ${{ inputs.channel == 'arch' }}
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           name: ${{ inputs.app }}-${{ inputs.channel }}
@@ -98,10 +95,6 @@ jobs:
           SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
           SIGNING_PASSWORD: ${{ secrets.APT_SIGNING_PASSWORD }}
         run: bash debian/publish.sh
-      - if: inputs.channel == 'arch'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash aur/publish.sh
       - if: inputs.channel == 'ppa'
         run: |
           sudo apt-get update -qq
@@ -111,10 +104,3 @@ jobs:
           SIGNING_KEY: ${{ secrets.PPA_SIGNING_KEY }}
           SIGNING_PASSWORD: ${{ secrets.PPA_SIGNING_PASSWORD }}
         run: bash ubuntu/publish.sh
-      - if: inputs.channel == 'snap'
-        run: sudo snap install snapcraft --classic
-      - if: inputs.channel == 'snap'
-        env:
-          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
-          SNAP_ARCHES: ${{ needs.build.outputs.snap_arches }}
-        run: bash snap/publish.sh

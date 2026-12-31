@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inputs, aptNeeded, outdated, recipe, snapApproved, ppaSource } from './linux.mjs';
-import { read, owner } from './packages.mjs';
+import { inputs, aptNeeded, outdated, ppaSource } from './linux.mjs';
+import { owner } from './packages.mjs';
 
 function mock(app, version, names) {
   return { tag_name: 'v' + version, published_at: '2026-12-31', assets: names.map((name, i) => ({
@@ -32,20 +32,10 @@ test('APT requires both architectures and detects checksum drift and rollback', 
 });
 
 test('APK Studio uses Debian revision and supports legacy AppImage naming', () => {
+  assert.equal(inputs('apkstudio', apk).files[0].file, 'ApkStudio-99.1.0-x86_64.AppImage');
   const legacy = inputs('apkstudio', mock('apkstudio', '7.0.1', ['ApkStudio-Linux-x64.AppImage']));
   assert(!aptNeeded(legacy, 'Package: apkstudio\nArchitecture: amd64\nVersion: 7.0.1-1\n'));
   assert.throws(() => inputs('apkstudio', mock('apkstudio', '7.0.2', ['ApkStudio-Linux-x64.AppImage'])));
-});
-
-test('Arch preserves makepkg variables, updates all digests and refuses changed assets', () => {
-  for (const p of [inputs('apkstudio', apk), plan]) {
-    const old = read(`aur/${p.name}-bin/PKGBUILD`);
-    const next = recipe(p, old, 'b'.repeat(64));
-    assert(next.includes('pkgver=99.1.0'));
-    for (const f of p.files) assert(next.includes(f.hash) && next.includes(f.file.replace(p.version, '$pkgver')));
-    assert.equal(recipe(p, next, 'b'.repeat(64)), next);
-    assert.throws(() => recipe(p, next.replace(p.files[0].hash, 'f'.repeat(64)), 'b'.repeat(64)));
-  }
 });
 
 test('an accepted PPA source prevents duplicate uploads while Launchpad publishes binaries', () => {
@@ -55,12 +45,6 @@ test('an accepted PPA source prevents duplicate uploads while Launchpad publishe
   assert.equal(ppaSource([{ ...source, distro_series_link: 'https://api.launchpad.net/1.0/ubuntu/noble' }], '2.0.0'), null);
   assert.equal(ppaSource([source], '2.0.1'), null);
   assert.throws(() => ppaSource([source], '1.0.0'));
-});
-
-test('classic approval applies only to explicitly listed snap names', () => {
-  for (const value of ['', 'true', 'all', 'hooman-beta', 'apkstudio']) assert(!snapApproved('hooman', value));
-  assert(snapApproved('hooman', 'apkstudio, hooman'));
-  assert(snapApproved('apkstudio', 'apkstudio'));
 });
 
 test('current versions are skipped and a newer release wins even in unordered history', () => {

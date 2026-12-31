@@ -6,7 +6,7 @@ export const apps = {
   apkstudio: { name: 'APKStudio', cask: 'apk-studio', firstPR: 522854 },
   hooman: { name: 'Hooman', cask: 'hooman', firstPR: 522825 },
 };
-export const channels = ['homebrew', 'scoop', 'chocolatey', 'winget'];
+export const channels = ['homebrew', 'chocolatey', 'winget'];
 export const read = path => readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
 const stable = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
@@ -52,19 +52,6 @@ export function release(app, data) {
 function checkVersion(old, version, same) {
   assert(compare(old, version) <= 0, `Refusing downgrade from ${old} to ${version}`);
   assert(old !== version || same, `Published asset changed for ${version}`);
-}
-
-export function scoop({ app, version, win }) {
-  const path = `bucket/${app}.json`;
-  const manifest = JSON.parse(read(path));
-  const installer = manifest.architecture['64bit'];
-  const url = win.url + (app === 'hooman' ? '#/dl.7z' : '');
-  const old = manifest.version;
-  checkVersion(old, version, installer.url === url && installer.hash === win.hash);
-  assert.equal(manifest.autoupdate.architecture['64bit'].url.replaceAll('$version', version), url);
-  manifest.version = version;
-  Object.assign(installer, { url, hash: win.hash });
-  return { old, files: { [path]: JSON.stringify(manifest, null, 4) + '\n' } };
 }
 
 export function homebrew({ app, version, mac }, source) {

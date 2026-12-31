@@ -11,7 +11,7 @@ on:
         description: Application
       channel:
         type: choice
-        options: [all, apt, arch, ppa, snap]
+        options: [all, apt, ppa]
         default: all
         description: Linux distribution channel
       publish:
@@ -30,7 +30,7 @@ jobs:
       fail-fast: false
       matrix:
         app: ${{ fromJSON((inputs.app == 'all' || !inputs.app) && '["apkstudio","hooman"]' || format('["{0}"]', inputs.app)) }}
-        channel: ${{ fromJSON((inputs.channel == 'all' || !inputs.channel) && '["apt","arch","ppa","snap"]' || format('["{0}"]', inputs.channel)) }}
+        channel: ${{ fromJSON((inputs.channel == 'all' || !inputs.channel) && '["apt","ppa"]' || format('["{0}"]', inputs.channel)) }}
     uses: ./.github/workflows/linux-package.yml
     secrets: inherit
     with:

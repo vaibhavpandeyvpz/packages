@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { release, homebrew, chocolatey, scoop, winget, compare, read, owner } from './packages.mjs';
+import { release, homebrew, chocolatey, channels, winget, compare, owner } from './packages.mjs';
 import { checks } from './coordinator.mjs';
 import { chocolateyState, wingetState } from './registry.mjs';
 
@@ -18,13 +18,13 @@ function fixture(app, version = '999.10.2') {
   };
 }
 
+test('desktop coordinator covers the tap and both Windows registries', () => {
+  assert.deepEqual(channels, ['homebrew', 'chocolatey', 'winget']);
+});
+
 for (const app of ['hooman', 'apkstudio']) {
   const r = release(app, fixture(app));
-  test(app + ' generates consistent Scoop, Chocolatey and WinGet candidates', () => {
-    const bucket = JSON.parse(Object.values(scoop(r).files)[0]);
-    assert.equal(bucket.version, r.version);
-    assert.equal(bucket.architecture['64bit'].url, r.win.url + (app === 'hooman' ? '#/dl.7z' : ''));
-    assert.equal(bucket.architecture['64bit'].hash, r.win.hash);
+  test(app + ' generates consistent Chocolatey and WinGet candidates', () => {
     const choco = chocolatey(r);
     const spec = choco.files[`chocolatey/${app}/${app}.nuspec`];
     assert.equal(spec.split('/v' + r.version).length, 4);
@@ -39,11 +39,9 @@ for (const app of ['hooman', 'apkstudio']) {
   });
 
   test(app + ' rejects same-version replacements and downgrades', () => {
-    const current = JSON.parse(read('bucket/' + app + '.json')).version;
-    for (const build of [scoop, chocolatey]) {
-      assert.throws(() => build(release(app, fixture(app, current))), /changed/);
-      assert.throws(() => build(release(app, fixture(app, '0.0.1'))), /downgrade/);
-    }
+    const current = chocolatey(r).old;
+    assert.throws(() => chocolatey(release(app, fixture(app, current))), /changed/);
+    assert.throws(() => chocolatey(release(app, fixture(app, '0.0.1'))), /downgrade/);
   });
 }
 

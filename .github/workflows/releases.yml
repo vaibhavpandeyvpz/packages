@@ -11,7 +11,7 @@ on:
         description: Application
       channel:
         type: choice
-        options: [all, homebrew, scoop, chocolatey, winget]
+        options: [all, homebrew, chocolatey, winget]
         default: all
         description: Distribution channel
       publish:

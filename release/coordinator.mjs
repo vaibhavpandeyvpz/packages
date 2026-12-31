@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { apps, channels, owner, release, homebrew, scoop, chocolatey, winget } from './packages.mjs';
+import { apps, channels, owner, release, homebrew, chocolatey, winget } from './packages.mjs';
 import { packages, tap, github, wingetState, chocolateyState, updateRepo, submitWinget } from './registry.mjs';
 
 const env = process.env;
@@ -38,7 +38,7 @@ async function plan() {
           const file = await github(`/repos/${tap}/contents/Casks/${apps[app].cask}.rb?ref=${tapSha}`);
           candidate = homebrew(r, Buffer.from(file.content, 'base64').toString('utf8'));
         } else {
-          candidate = channel === 'scoop' ? scoop(r) : chocolatey(r);
+          candidate = chocolatey(r);
         }
         change = candidate.old !== r.version;
         status = change ? 'Update from ' + candidate.old : 'Current';

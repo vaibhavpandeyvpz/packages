@@ -26,43 +26,54 @@ sudo apt install hooman-desktop
 
 The APT signing key fingerprint is `AE7B 9C35 B237 FF47 8517 BA8B 0334 1937 4398 D7CC`.
 
-## Windows x64
+## Ubuntu PPAs
 
-Add the publisher's [Scoop](https://scoop.sh/) bucket once, then choose either app.
+The [APK Studio PPA](https://launchpad.net/~vaibhavpandeyvpz/+archive/ubuntu/apkstudio) and [Hooman PPA](https://launchpad.net/~vaibhavpandeyvpz/+archive/ubuntu/hooman) target Ubuntu 26.04 on amd64. Check that Launchpad has published the binary for your app before using its PPA. The signed APT repository above also supports Hooman on ARM64.
 
-```powershell
-scoop bucket add vpz https://github.com/vaibhavpandeyvpz/packages
-scoop install vpz/apkstudio
-scoop install vpz/hooman
-```
-
-Open either app from the Start menu. APK Studio also provides `ApkStudio-cli --help`. Run `scoop update` before upgrading an app with `scoop update apkstudio` or `scoop update hooman`.
-
-## Arch Linux
-
-Download the newest package for your CPU from the [APK Studio releases](https://github.com/vaibhavpandeyvpz/packages/releases?q=arch-apkstudio) or [Hooman releases](https://github.com/vaibhavpandeyvpz/packages/releases?q=arch-hooman). APK Studio supports x86_64. Hooman supports x86_64 and aarch64. Check the SHA-256 against the release digest. In a directory containing only the downloaded file, run the matching command.
+Add the PPA for the app you want, then install it.
 
 ```sh
-sudo pacman -U ./apkstudio-bin-*-x86_64.pkg.tar.zst
-sudo pacman -U ./hooman-desktop-bin-*-$(uname -m).pkg.tar.zst
+sudo add-apt-repository ppa:vaibhavpandeyvpz/apkstudio
+sudo apt install apkstudio
 ```
 
-To build locally, review the [PKGBUILDs](aur), then run `makepkg -si` in the directory for your app. Hooman also has an aarch64 recipe.
-
-## Chocolatey
-
-Download the [Windows packages](https://github.com/vaibhavpandeyvpz/packages/releases/tag/desktop-7.0.1-1.79.0) into a new folder, then run one of these commands from that folder in an elevated PowerShell session.
-
-```powershell
-choco install apkstudio --version=7.0.1 --source "$PWD"
-choco install hooman --version=1.79.0 --source "$PWD"
+```sh
+sudo add-apt-repository ppa:vaibhavpandeyvpz/hooman
+sudo apt install hooman-desktop
 ```
-
-Chocolatey retrieves and verifies the upstream release during installation. The Hooman installer targets the current user's profile.
 
 ## AppImages
 
 Download [APK Studio for x64](https://github.com/vaibhavpandeyvpz/apkstudio/releases/latest) or [Hooman for x64 or ARM64](https://github.com/vaibhavpandeyvpz/hooman/releases/latest). Choose the AppImage for your CPU, mark it executable and open it. See the [APK Studio setup guide](https://vaibhavpandey.com/apkstudio/install.html) to configure Android tools.
+
+## Homebrew
+
+Use the [Homebrew tap](https://github.com/vaibhavpandeyvpz/homebrew-tap) on macOS. APK Studio supports Apple silicon. Hooman supports Apple silicon and Intel.
+
+```sh
+brew install --cask vaibhavpandeyvpz/tap/apk-studio
+brew install --cask vaibhavpandeyvpz/tap/hooman
+```
+
+## Chocolatey
+
+Check the moderation status of [APK Studio](https://community.chocolatey.org/packages/apkstudio) or [Hooman](https://community.chocolatey.org/packages/hooman). Once approved, install from an elevated PowerShell session.
+
+```powershell
+choco install apkstudio
+choco install hooman
+```
+
+While packages are in review, download the [APK Studio package](https://github.com/vaibhavpandeyvpz/packages/releases/download/desktop-7.0.1-1.79.0/apkstudio.7.0.1.nupkg) or [Hooman package](https://github.com/vaibhavpandeyvpz/packages/releases/download/desktop-7.0.1-1.79.0/hooman.1.79.0.nupkg) into an empty folder. From that folder, add `--source "$PWD"` to the matching command.
+
+## WinGet
+
+Once Microsoft merges the [APK Studio submission](https://github.com/microsoft/winget-pkgs/pull/522854) or the [Hooman submission](https://github.com/microsoft/winget-pkgs/pull/522825) and the package appears in the catalog, run the matching command.
+
+```powershell
+winget install --exact --id VaibhavPandey.APKStudio
+winget install --exact --id VaibhavPandey.Hooman
+```
 
 ## Maintainers
 
@@ -73,7 +84,6 @@ The [Release coordinator](https://github.com/vaibhavpandeyvpz/packages/actions/w
 | Channel | When a version changes |
 | --- | --- |
 | Homebrew | Install the generated cask on Apple silicon and, for Hooman, Intel. Check the app version before updating [homebrew-tap](https://github.com/vaibhavpandeyvpz/homebrew-tap). |
-| Scoop | Install and uninstall the candidate manifest in a clean Windows job before updating this bucket. |
 | Chocolatey | Pack, install and remove the package, then update the recipe and submit from a clean runner. Check the exact version before every push and wait for approval of the previous recipe. |
 | WinGet | Wait for the initial submissions to merge. Validate one manifest set per app and verify the installer hash before opening a PR from the publisher's fork. Review pending and closed submissions before retrying. |
 
@@ -81,7 +91,7 @@ Use **Run workflow** on `main` with publishing unchecked to test the current rel
 
 Every selected check must pass before publication. The publisher regenerates the plan and compares it with the tested plan. A changed release, same-version checksum change, downgrade or concurrent edit stops the affected run. Inspect the job summary and rerun after resolving the conflict. If several channels are selected and one is unavailable, use a targeted run for the others.
 
-The repository token writes the bucket and Chocolatey recipes. Keep `CHOCOLATEY_API_KEY` and `DISTRIBUTION_TOKEN` in Actions secrets. The latter needs public repository access to update the tap, write branches in the WinGet fork and submit upstream PRs. Rotate before expiry. Manual runs check the GitHub identity and repository access and check that the Chocolatey secret is present. Installer tests run separately without publishing secrets.
+The repository token updates the Chocolatey recipes. Keep `CHOCOLATEY_API_KEY` and `DISTRIBUTION_TOKEN` in Actions secrets. The latter needs public repository access to update the tap, write branches in the WinGet fork and submit upstream PRs. Rotate before expiry. Manual runs check the GitHub identity and repository access and check that the Chocolatey secret is present. Installer tests run separately without publishing secrets.
 
 To preview locally with Node 24.2 or newer, run these commands from the repository root. Generated files go into the ignored `candidate/` directory. Use a clean checkout when comparing different selections.
 
@@ -93,17 +103,17 @@ APP=hooman CHANNEL=winget node release/coordinator.mjs preview
 
 ### Linux release coordinator
 
-The [Linux workflow](https://github.com/vaibhavpandeyvpz/packages/actions/workflows/linux.yml) checks each app’s latest stable GitHub release hourly at minute 43 UTC. Each app and channel runs independently. If multiple releases land between checks, the newest wins. A manual run defaults to a preview, which rebuilds current packages, verifies signatures and checks Snap Store access. Only a scheduled run or a manual run with **Publish validated updates** selected can publish. Choose one app and one channel to retry a failed update.
+Each application publishes its own AppImages with the upstream GitHub release. The Linux coordinator consumes the APK Studio AppImage and Hooman Debian packages.
+
+The [Linux workflow](https://github.com/vaibhavpandeyvpz/packages/actions/workflows/linux.yml) checks each app’s latest stable GitHub release hourly at minute 43 UTC. Each app and channel runs independently. If multiple releases land between checks, the newest wins. A manual run defaults to a preview, which rebuilds current packages, verifies signatures and simulates PPA uploads. Only a scheduled run or a manual run with **Publish validated updates** selected can publish. Choose one app and one channel to retry a failed update.
 
 | Channel | How updates work |
 | --- | --- |
 | APT | Verify the pinned public key and signed index. Repackage the official APK Studio AppImage for amd64 and preserve both upstream Hooman Debian files. Upload new packages first, retain previous versions and publish the signed index last. |
-| Arch | Update the PKGBUILD checksums and regenerate .SRCINFO with makepkg. Check the package contents, commit updated recipes and attach binaries to one GitHub release per app and version. AUR submission is separate. |
 | Ubuntu PPA | Test the source package offline on Ubuntu 26.04 amd64, sign it and upload it to [APK Studio](https://launchpad.net/~vaibhavpandeyvpz/+archive/ubuntu/apkstudio) or [Hooman](https://launchpad.net/~vaibhavpandeyvpz/+archive/ubuntu/hooman). Check Launchpad for acceptance, build status and binary publication. |
-| Snap | Build classic snaps from verified Debian packages. After Canonical grants classic confinement for an app, add its name to the comma-separated repository variable SNAP_CLASSIC_APPROVED. The publisher reuses the highest matching revision per architecture or uploads a new one to latest/stable. |
 
 APK Studio builds against its tagged QHexView submodule. Hooman compiles the desktop main process and renderer from tagged source. The source archive includes locked build dependencies and the publisher’s Electron, Node, native modules and agent runtime for offline builds. Use the signed APT repository for Hooman on ARM64.
 
-Build jobs have read-only access and no publishing keys. The main-only linux-publishing environment supplies APT_SIGNING_KEY and PPA_SIGNING_KEY with their respective passphrases in APT_SIGNING_PASSWORD and PPA_SIGNING_PASSWORD. These keys use the original PowerShell input format. Check the signing wrapper when rotating them. Refresh SNAPCRAFT_STORE_CREDENTIALS with a Snapcraft export scoped to the two apps before expiry. Run a manual preview after changing credentials.
+Build jobs have read-only access and no publishing keys. The main-only linux-publishing environment supplies APT_SIGNING_KEY and PPA_SIGNING_KEY with their respective passphrases in APT_SIGNING_PASSWORD and PPA_SIGNING_PASSWORD. These keys use the original PowerShell input format. Check the signing wrapper when rotating them. Run a manual preview after changing credentials.
 
 If a job stops, inspect the individual job log and the destination before retrying. For APT, the workflow keeps a checksum-addressed copy of the previous index and never overwrites versioned Debian packages. For Launchpad, a published source prevents duplicate submissions. A rejected build may require a packaging revision or a rebuild on Launchpad.

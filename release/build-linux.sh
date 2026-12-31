@@ -2,11 +2,7 @@
 set -euo pipefail
 mkdir input output
 repo="https://github.com/vaibhavpandeyvpz/$APP"
-if [[ $CHANNEL == arch ]]; then
-  docker run --rm -e NAME -e VERSION -v "$PWD/aur:/recipes:ro" -v "$PWD/output:/out" \
-    archlinux:base-devel bash /recipes/build.sh
-  exit
-fi
+[[ $CHANNEL == apt || $CHANNEL == ppa ]]
 if [[ $CHANNEL != ppa || $APP == hooman ]]; then
   while read -r hash file; do
     if [[ $CHANNEL == ppa && $file == *arm64.deb ]]; then continue; fi
@@ -35,6 +31,5 @@ for file in debs/*.deb; do
   [[ $v == "$VERSION" || ( $APP == apkstudio && $v == "$VERSION-1" ) ]]
   dpkg-deb --fsys-tarfile "$file" | tar tf - > contents
   grep -Fx "./usr/share/applications/$NAME.desktop" contents
-  if [[ $CHANNEL == snap ]]; then bash snap/pack.sh debs output "$arch" "$VERSION"; fi
 done
-if [[ $CHANNEL == apt ]]; then mv debs/*.deb output/; fi
+mv debs/*.deb output/
