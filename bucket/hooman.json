@@ -9,6 +9,14 @@
             "hash": "d3a6dfab12a19b4452c5f52b46f6aec555a1f5793edb3f68e64f76330b8fb681"
         }
     },
+    "pre_install": [
+        "if (!(Test-Path -LiteralPath \"$dir\\Hooman.exe\")) {",
+        "    $payload = Join-Path $dir '$PLUGINSDIR\\app-64.7z'",
+        "    if (!(Test-Path -LiteralPath $payload)) { throw 'The Windows installer did not contain app-64.7z.' }",
+        "    Expand-7zipArchive $payload $dir -Removal",
+        "}",
+        "if (!(Test-Path -LiteralPath \"$dir\\Hooman.exe\")) { throw 'Hooman.exe was not extracted.' }"
+    ],
     "shortcuts": [
         [
             "Hooman.exe",
