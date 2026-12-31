@@ -81,9 +81,13 @@ export function chocolatey({ app, version, win }) {
   const hash = script.match(/checksum64\s+= '([a-f0-9]{64})'/)?.[1];
   assert(hash && url, 'Installer fields missing');
   checkVersion(old, version, url === win.url && hash === win.hash);
-  assert.equal(xml.split('/v' + old).length, 4, 'Expected license, icon and release links');
+  assert.equal(xml.split('/v' + old + '/LICENSE').length, 2, 'Expected a versioned license');
+  assert(xml.includes('/releases/tag/v' + old + '</releaseNotes>'), 'Expected versioned release notes');
+  const icon = `https://cdn.jsdelivr.net/gh/${owner}/${app}@v`;
+  assert(xml.includes('<iconUrl>' + icon + old + '/'), 'Expected a versioned jsDelivr icon');
   const files = { [spec]: xml.replace(`<version>${old}</version>`, `<version>${version}</version>`)
-    .replaceAll('/v' + old, '/v' + version) };
+    .replaceAll('/v' + old, '/v' + version)
+    .replace(icon + old + '/', icon + version + '/') };
   for (const name of readdirSync(root + '/tools').sort()) {
     const path = root + '/tools/' + name;
     files[path] = path === install ? script.replace(url, win.url).replace(hash, win.hash) : read(path);

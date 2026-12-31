@@ -23,6 +23,8 @@ const head = async repo => (await github(`/repos/${repo}/git/ref/heads/main`)).o
 
 async function plan() {
   const entries = [];
+  const resubmit = env.RESUBMIT === 'true';
+  if (resubmit) assert.equal(env.CHANNEL, 'chocolatey', 'Select only Chocolatey for a correction');
   const targets = selected(channels, env.CHANNEL);
   const tapSha = targets.includes('homebrew') ? await head(tap) : null;
   for (const app of selected(Object.keys(apps), env.APP)) {
@@ -43,7 +45,7 @@ async function plan() {
         change = candidate.old !== r.version;
         status = change ? 'Update from ' + candidate.old : 'Current';
         if (channel === 'chocolatey') {
-          const state = await chocolateyState(r, candidate.old);
+          const state = await chocolateyState(r, candidate.old, undefined, resubmit);
           status = state.status;
           push = Boolean(state.push);
           if (state.hold) change = false;

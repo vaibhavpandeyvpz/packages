@@ -13,7 +13,7 @@
     <bugTrackerUrl>https://github.com/vaibhavpandeyvpz/apkstudio/issues</bugTrackerUrl>
     <licenseUrl>https://github.com/vaibhavpandeyvpz/apkstudio/blob/v7.0.1/LICENSE</licenseUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
-    <iconUrl>https://raw.githubusercontent.com/vaibhavpandeyvpz/apkstudio/v7.0.1/docs/assets/icon.png</iconUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/vaibhavpandeyvpz/apkstudio@v7.0.1/docs/assets/icon.png</iconUrl>
     <tags>android apk ide smali qt x64</tags>
     <summary>Desktop IDE for inspecting, editing, rebuilding and signing Android apps.</summary>
     <description>APK Studio is an open-source desktop ide for inspecting, editing, rebuilding and signing android apps. Browse Android manifests and resources, inspect Smali and install APKs on a connected device. Configure the Android tools in the application before rebuilding. Run ApkStudio-cli --help for command-line usage.

@@ -13,7 +13,7 @@
     <bugTrackerUrl>https://github.com/vaibhavpandeyvpz/hooman/issues</bugTrackerUrl>
     <licenseUrl>https://github.com/vaibhavpandeyvpz/hooman/blob/v1.79.0/LICENSE</licenseUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
-    <iconUrl>https://raw.githubusercontent.com/vaibhavpandeyvpz/hooman/v1.79.0/src/desktop/build/icon.png</iconUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/vaibhavpandeyvpz/hooman@v1.79.0/src/desktop/build/icon.png</iconUrl>
     <tags>ai coding agent ollama developer x64</tags>
     <summary>Local-first AI coding agent for editing code and running tests with local or hosted models.</summary>
     <description>Hooman is an open-source local-first AI coding agent for editing code and running tests with local or hosted models. Use a local model through Ollama or connect a hosted provider. Review file changes and run project checks from the desktop application. The Windows installer runs per user.

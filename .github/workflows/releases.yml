@@ -18,6 +18,10 @@ on:
         type: boolean
         default: false
         description: Publish changes after validation
+      resubmit:
+        type: boolean
+        default: false
+        description: Resubmit a moderator-requested correction at the same version (Chocolatey only)
 permissions:
   contents: read
 concurrency:
@@ -27,6 +31,7 @@ env:
   APP: ${{ inputs.app || 'all' }}
   CHANNEL: ${{ inputs.channel || 'all' }}
   PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
+  RESUBMIT: ${{ github.event_name == 'workflow_dispatch' && inputs.resubmit }}
 jobs:
   credentials:
     if: github.repository == 'vaibhavpandeyvpz/packages' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'

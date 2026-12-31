@@ -27,7 +27,10 @@ for (const app of ['hooman', 'apkstudio']) {
   test(app + ' generates consistent Chocolatey and WinGet candidates', () => {
     const choco = chocolatey(r);
     const spec = choco.files[`chocolatey/${app}/${app}.nuspec`];
-    assert.equal(spec.split('/v' + r.version).length, 4);
+    const iconPath = app === 'hooman' ? 'src/desktop/build/icon.png' : 'docs/assets/icon.png';
+    assert(spec.includes(`<iconUrl>https://cdn.jsdelivr.net/gh/${owner}/${app}@v${r.version}/${iconPath}</iconUrl>`));
+    assert(spec.includes(`/blob/v${r.version}/LICENSE</licenseUrl>`));
+    assert(spec.includes(`/releases/tag/v${r.version}</releaseNotes>`));
     assert(spec.includes(`<version>${r.version}</version>`));
     const install = choco.files[`chocolatey/${app}/tools/chocolateyinstall.ps1`];
     assert(install.includes(r.win.url) && install.includes(r.win.hash));
@@ -77,6 +80,17 @@ test('a missing Chocolatey version retries independently of manifest updates', a
   assert((await chocolateyState(r, r.version, async () => null)).push);
   assert((await chocolateyState(r, '7.0.1', async (_, v) => v === r.version ? null : 'Submitted')).hold);
   assert((await chocolateyState(r, '7.0.1', async (_, v) => v === r.version ? null : 'Approved')).push);
+});
+
+test('Chocolatey corrections require explicit selection and an existing submission at the same version', async () => {
+  const r = { app: 'apkstudio', version: '7.0.1' };
+  const submitted = async () => 'Submitted';
+  assert.equal((await chocolateyState(r, r.version, submitted)).push, false);
+  assert.equal((await chocolateyState(r, r.version, submitted, true)).push, true);
+  await assert.rejects(chocolateyState(r, '7.0.0', submitted, true), /existing package version/);
+  for (const status of ['Approved', 'Rejected', null]) {
+    await assert.rejects(chocolateyState(r, r.version, async () => status, true), /submitted package/);
+  }
 });
 
 test('WinGet waits for the initial merge and avoids duplicate reviews', async () => {

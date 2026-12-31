@@ -21,7 +21,7 @@ export async function github(path, { method = 'GET', body, optional = false, tok
 
 export async function chocoStatus(app, version) {
   const url = `https://community.chocolatey.org/api/v2/Packages(Id='${app}',Version='${version}')`;
-  const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+  const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(30000) });
   if (response.status === 404) return null;
   assert(response.ok, `Chocolatey returned HTTP ${response.status}`);
   const xml = await response.text();
@@ -30,8 +30,13 @@ export async function chocoStatus(app, version) {
   return status;
 }
 
-export async function chocolateyState({ app, version }, old, lookup = chocoStatus) {
+export async function chocolateyState({ app, version }, old, lookup = chocoStatus, resubmit = false) {
   const status = await lookup(app, version);
+  if (resubmit) {
+    assert.equal(old, version, 'Corrections must keep the existing package version');
+    assert.equal(status, 'Submitted', 'Only a submitted package can be corrected');
+    return { status: 'Resubmit Chocolatey correction', push: true };
+  }
   if (status) return { status: `Chocolatey ${status}`, push: false };
   // A new version must not leapfrog an unresolved moderation request.
   if (old !== version) {
