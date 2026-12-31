@@ -57,7 +57,8 @@ export function recipe({ version, app, files }, old, license) {
 }
 
 async function json(url) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(45000) });
+  // Launchpad can otherwise return an empty archive cached before the last upload.
+  const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(45000) });
   if (!response.ok) throw Error(`${url} returned ${response.status}`);
   return response.json();
 }
@@ -111,7 +112,9 @@ async function needed(plan, channel) {
       const pending = [];
       for (const cpu of arches) {
         const url = 'https://api.snapcraft.io/v2/snaps/info/' + app;
-        const response = await fetch(url, { headers: { 'Snap-Device-Series': '16', 'Snap-Device-Architecture': cpu }, signal: AbortSignal.timeout(30000) });
+        const response = await fetch(url, { cache: 'no-store', headers: {
+          'Snap-Device-Series': '16', 'Snap-Device-Architecture': cpu,
+        }, signal: AbortSignal.timeout(30000) });
         if (response.status === 404) {
           pending.push(cpu);
           continue;
