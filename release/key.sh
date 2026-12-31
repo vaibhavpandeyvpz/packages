@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Source only in the isolated signing job.
 set -euo pipefail
+: "${SIGNING_KEY:?Missing signing key}" "${SIGNING_PASSWORD:?Missing signing passphrase}"
 export GNUPGHOME
 GNUPGHOME=$(mktemp -d)
 trap 'gpgconf --kill gpg-agent || true; rm -rf "$GNUPGHOME"' EXIT

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+: "${SNAPCRAFT_STORE_CREDENTIALS:?Missing Snap Store credential}"
 snapcraft whoami >/dev/null
 snapcraft revisions "$APP" >revisions
 if [[ $PUBLISH != true ]]; then exit 0; fi

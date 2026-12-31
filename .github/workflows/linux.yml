@@ -19,7 +19,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: linux-releases
+  group: linux-${{ (github.event_name == 'schedule' || inputs.publish) && 'releases' || github.run_id }}
   cancel-in-progress: false
 jobs:
   linux:
@@ -30,6 +30,7 @@ jobs:
         app: ${{ fromJSON((inputs.app == 'all' || !inputs.app) && '["apkstudio","hooman"]' || format('["{0}"]', inputs.app)) }}
         channel: ${{ fromJSON((inputs.channel == 'all' || !inputs.channel) && '["apt","arch","ppa","snap"]' || format('["{0}"]', inputs.channel)) }}
     uses: ./.github/workflows/linux-package.yml
+    secrets: inherit
     with:
       app: ${{ matrix.app }}
       channel: ${{ matrix.channel }}

@@ -73,7 +73,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     concurrency:
-      group: linux-${{ inputs.channel }}-publisher
+      group: linux-${{ inputs.channel }}-${{ inputs.publish && 'publisher' || github.run_id }}
       cancel-in-progress: false
     environment: linux-publishing
     permissions:
@@ -84,7 +84,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: main
+          ref: ${{ inputs.channel == 'arch' && 'main' || github.sha }}
           persist-credentials: ${{ inputs.channel == 'arch' }}
       - uses: actions/download-artifact@v8
         with:
