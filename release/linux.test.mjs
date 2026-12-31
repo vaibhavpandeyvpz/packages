@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inputs, aptNeeded, outdated, recipe, snapApproved } from './linux.mjs';
+import { inputs, aptNeeded, outdated, recipe, snapApproved, ppaSource } from './linux.mjs';
 import { read, owner } from './packages.mjs';
 
 function mock(app, version, names) {
@@ -46,6 +46,15 @@ test('Arch preserves makepkg variables, updates all digests and refuses changed 
     assert.equal(recipe(p, next, 'b'.repeat(64)), next);
     assert.throws(() => recipe(p, next.replace(p.files[0].hash, 'f'.repeat(64)), 'b'.repeat(64)));
   }
+});
+
+test('an accepted PPA source prevents duplicate uploads while Launchpad publishes binaries', () => {
+  const source = { distro_series_link: 'https://api.launchpad.net/1.0/ubuntu/resolute',
+    source_package_version: '2.0.0-1~ppa1~resolute1', status: 'Pending' };
+  assert.equal(ppaSource([source], '2.0.0'), source);
+  assert.equal(ppaSource([{ ...source, distro_series_link: 'https://api.launchpad.net/1.0/ubuntu/noble' }], '2.0.0'), null);
+  assert.equal(ppaSource([source], '2.0.1'), null);
+  assert.throws(() => ppaSource([source], '1.0.0'));
 });
 
 test('classic approval applies only to explicitly listed snap names', () => {

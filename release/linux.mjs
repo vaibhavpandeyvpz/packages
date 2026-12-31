@@ -66,6 +66,15 @@ export function snapApproved(app, approved = process.env.SNAP_CLASSIC_APPROVED) 
   return approved?.split(',').some(s => s.trim() === app) ?? false;
 }
 
+export function ppaSource(entries, version) {
+  const relevant = entries.filter(e => e.distro_series_link === 'https://api.launchpad.net/1.0/ubuntu/resolute' &&
+    ['Published', 'Pending', 'Superseded'].includes(e.status));
+  const upstream = e => e.source_package_version.split('-')[0];
+  if (outdated(version, relevant.map(upstream))) return null;
+  return relevant.find(e => upstream(e) === version && e.status !== 'Superseded') ??
+    relevant.find(e => upstream(e) === version);
+}
+
 async function needed(plan, channel) {
   const { app, name, version, arches } = plan;
   switch (channel) {
@@ -80,8 +89,19 @@ async function needed(plan, channel) {
     case 'ppa': {
       const url = `https://api.launchpad.net/1.0/~${owner}/+archive/ubuntu/${app}`;
       const { entries } = await json(url + '?ws.op=getPublishedSources&exact_match=true&source_name=' + name);
-      return outdated(version, entries.filter(e => ['Published', 'Pending', 'Superseded'].includes(e.status))
-        .map(e => e.source_package_version.split('-')[0]));
+      const source = ppaSource(entries, version);
+      if (!source) return true;
+      assert(source.self_link.startsWith(url + '/+sourcepub/'));
+      const binaries = await json(source.self_link + '?ws.op=getPublishedBinaries');
+      if (!binaries.entries.some(b => b.binary_package_name === name && b.status === 'Published')) {
+        const builds = await json(source.self_link + '?ws.op=getBuilds');
+        const states = builds.entries.map(b => b.buildstate);
+        const message = `Launchpad has the ${name} ${version} source. Binary publication is pending (${states.join(', ') || 'awaiting build'}).`;
+        if (states.some(s => /failed|failure|cancelled|chroot problem|dependency wait/i.test(s))) throw Error(message);
+        console.warn('::warning::' + message);
+        appendFileSync(process.env.GITHUB_STEP_SUMMARY, message + '\n\n');
+      }
+      return false;
     }
     case 'snap': {
       if (!snapApproved(app)) {
@@ -116,7 +136,8 @@ async function main() {
   const pending = await needed(plan, channel);
   const build = PUBLISH !== 'true' || pending;
   const gated = channel === 'snap' && !snapApproved(app);
-  const status = gated ? 'waiting for classic approval' : pending ? 'update available' : 'current';
+  const status = gated ? 'waiting for classic approval' : pending ? 'update available' :
+    channel === 'ppa' ? 'source submitted' : 'current';
   const summary = `${app} ${version} • ${channel} • ${status} • ${PUBLISH === 'true' ? 'live' : 'preview'}`;
   console.log(summary);
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
