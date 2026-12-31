@@ -25,6 +25,7 @@ jobs:
       build: ${{ steps.plan.outputs.build }}
       version: ${{ steps.plan.outputs.version }}
       name: ${{ steps.plan.outputs.name }}
+      snap_arches: ${{ steps.plan.outputs.snap_arches }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -115,4 +116,5 @@ jobs:
       - if: inputs.channel == 'snap'
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          SNAP_ARCHES: ${{ needs.build.outputs.snap_arches }}
         run: bash snap/publish.sh

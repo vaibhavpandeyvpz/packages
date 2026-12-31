@@ -40,11 +40,11 @@ Open either app from the Start menu. APK Studio also provides `ApkStudio-cli --h
 
 ## Arch Linux
 
-Download one of the [x86_64 packages](https://github.com/vaibhavpandeyvpz/packages/releases/tag/desktop-7.0.1-1.79.0) and verify its SHA-256 against the release digest. Install the downloaded file with pacman.
+Download the newest package for your CPU from the [APK Studio releases](https://github.com/vaibhavpandeyvpz/packages/releases?q=arch-apkstudio) or [Hooman releases](https://github.com/vaibhavpandeyvpz/packages/releases?q=arch-hooman). APK Studio supports x86_64. Hooman supports x86_64 and aarch64. Check the SHA-256 against the release digest. In a directory containing only the downloaded file, run the matching command.
 
 ```sh
-sudo pacman -U ./apkstudio-bin-7.0.1-1-x86_64.pkg.tar.zst
-sudo pacman -U ./hooman-desktop-bin-1.79.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./apkstudio-bin-*-x86_64.pkg.tar.zst
+sudo pacman -U ./hooman-desktop-bin-*-$(uname -m).pkg.tar.zst
 ```
 
 To build locally, review the [PKGBUILDs](aur), then run `makepkg -si` in the directory for your app. Hooman also has an aarch64 recipe.
@@ -91,10 +91,19 @@ node release/coordinator.mjs preview
 APP=hooman CHANNEL=winget node release/coordinator.mjs preview
 ```
 
-### Linux packaging
+### Linux release coordinator
 
-The Debian build script verifies the upstream binaries, extracts APK Studio into its own directory and keeps the Hooman Debian files unchanged. Run `bash debian/build.sh INPUT OUTPUT` in a clean amd64 Linux environment with dpkg-dev and gzip. Place the release files and APK Studio's license as `apkstudio-LICENSE` in INPUT. Sign the generated Release file before publishing the index. Keep signing credentials outside this repository.
+The [Linux workflow](https://github.com/vaibhavpandeyvpz/packages/actions/workflows/linux.yml) checks each app’s latest stable GitHub release hourly at minute 43 UTC. Each app and channel runs independently. If multiple releases land between checks, the newest wins. A manual run defaults to a preview, which rebuilds current packages, verifies signatures and checks Snap Store access. Only a scheduled run or a manual run with **Publish validated updates** selected can publish. Choose one app and one channel to retry a failed update.
 
-Run `bash ubuntu/build.sh APK_STUDIO_CHECKOUT OUTPUT` on Ubuntu 26.04 with the QHexView submodule initialized and the build dependencies from `ubuntu/apkstudio/debian/control`. The script creates an unsigned source package and a local test build. Launchpad requires a source upload signed with a key registered to the uploader.
+| Channel | How updates work |
+| --- | --- |
+| APT | Verify the pinned public key and signed index. Repackage the official APK Studio AppImage for amd64 and preserve both upstream Hooman Debian files. Upload new packages first, retain previous versions and publish the signed index last. |
+| Arch | Update the PKGBUILD checksums and regenerate .SRCINFO with makepkg. Check the package contents, commit updated recipes and attach binaries to one GitHub release per app and version. AUR submission is separate. |
+| Ubuntu PPA | Test the source package offline on Ubuntu 26.04 amd64, sign it and upload it to [APK Studio](https://launchpad.net/~vaibhavpandeyvpz/+archive/ubuntu/apkstudio) or [Hooman](https://launchpad.net/~vaibhavpandeyvpz/+archive/ubuntu/hooman). Check Launchpad for acceptance, build status and binary publication. |
+| Snap | Build classic snaps from verified Debian packages. After Canonical grants classic confinement for an app, add its name to the comma-separated repository variable SNAP_CLASSIC_APPROVED. The publisher reuses the highest matching revision per architecture or uploads a new one to latest/stable. |
 
-Run `bash snap/pack.sh VERIFIED_DEB_DIRECTORY OUTPUT amd64` to pack both desktop applications or use `arm64` for Hooman. These are classic snaps because they need host developer tools and project access. Store publication requires a separate review.
+APK Studio builds against its tagged QHexView submodule. Hooman compiles the desktop main process and renderer from tagged source. The source archive includes locked build dependencies and the publisher’s Electron, Node, native modules and agent runtime for offline builds. Use the signed APT repository for Hooman on ARM64.
+
+Build jobs have read-only access and no publishing keys. The main-only linux-publishing environment supplies APT_SIGNING_KEY and PPA_SIGNING_KEY with their respective passphrases in APT_SIGNING_PASSWORD and PPA_SIGNING_PASSWORD. These keys use the original PowerShell input format. Check the signing wrapper when rotating them. Refresh SNAPCRAFT_STORE_CREDENTIALS with a Snapcraft export scoped to the two apps before expiry. Run a manual preview after changing credentials.
+
+If a job stops, inspect the individual job log and the destination before retrying. For APT, the workflow keeps a checksum-addressed copy of the previous index and never overwrites versioned Debian packages. For Launchpad, a published source prevents duplicate submissions. A rejected build may require a packaging revision or a rebuild on Launchpad.

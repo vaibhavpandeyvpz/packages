@@ -1,5 +1,7 @@
 name: Linux release coordinator
 on:
+  schedule:
+    - cron: '43 * * * *'
   workflow_dispatch:
     inputs:
       app:

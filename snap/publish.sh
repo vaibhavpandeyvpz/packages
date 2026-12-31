@@ -4,9 +4,11 @@ set -euo pipefail
 snapcraft whoami >/dev/null
 snapcraft revisions "$APP" >revisions
 if [[ $PUBLISH != true ]]; then exit 0; fi
+: "${SNAP_ARCHES:?No approved Snap architectures}"
 for file in output/*.snap; do
   arch=${file##*_}
   arch=${arch%.snap}
+  [[ " $SNAP_ARCHES " == *" $arch "* ]] || continue
   # Reuse the most recent reviewed revision when a previous upload reached the store.
   rev=$(awk -v arch="$arch" -v v="$VERSION" '$3==arch && $4==v && $1+0>max {max=$1} END {print max}' revisions)
   if [[ -n $rev ]]; then

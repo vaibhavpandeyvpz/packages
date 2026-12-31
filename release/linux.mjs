@@ -56,10 +56,14 @@ export function recipe({ version, app, files }, old, license) {
   return updated;
 }
 
-async function json(url, headers = {}) {
-  const response = await fetch(url, { headers, signal: AbortSignal.timeout(45000) });
+async function json(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(45000) });
   if (!response.ok) throw Error(`${url} returned ${response.status}`);
   return response.json();
+}
+
+export function snapApproved(app, approved = process.env.SNAP_CLASSIC_APPROVED) {
+  return approved?.split(',').some(s => s.trim() === app) ?? false;
 }
 
 async function needed(plan, channel) {
@@ -80,20 +84,25 @@ async function needed(plan, channel) {
         .map(e => e.source_package_version.split('-')[0]));
     }
     case 'snap': {
-      if (!process.env.SNAP_CLASSIC_APPROVED?.split(',').map(s => s.trim()).includes(app)) {
+      if (!snapApproved(app)) {
         console.log('Waiting for classic confinement approval');
         return false;
       }
+      const pending = [];
       for (const cpu of arches) {
         const url = 'https://api.snapcraft.io/v2/snaps/info/' + app;
         const response = await fetch(url, { headers: { 'Snap-Device-Series': '16', 'Snap-Device-Architecture': cpu }, signal: AbortSignal.timeout(30000) });
-        if (response.status === 404) return true;
+        if (response.status === 404) {
+          pending.push(cpu);
+          continue;
+        }
         assert(response.ok, 'Snap Store unavailable');
         const stable = (await response.json())['channel-map'].filter(e =>
           e.channel.architecture === cpu && e.channel.track === 'latest' && e.channel.risk === 'stable');
-        if (outdated(version, stable.map(e => e.version))) return true;
+        if (outdated(version, stable.map(e => e.version))) pending.push(cpu);
       }
-      return false;
+      appendFileSync(process.env.GITHUB_OUTPUT, 'snap_arches=' + pending.join(' ') + '\n');
+      return pending.length > 0;
     }
     default: throw Error('Unknown channel');
   }
@@ -106,7 +115,9 @@ async function main() {
   const { name, version, files } = plan;
   const pending = await needed(plan, channel);
   const build = PUBLISH !== 'true' || pending;
-  const summary = `${app} ${version} • ${channel} • ${pending ? 'update available' : 'current or gated'} • ${PUBLISH === 'true' ? 'live' : 'preview'}`;
+  const gated = channel === 'snap' && !snapApproved(app);
+  const status = gated ? 'waiting for classic approval' : pending ? 'update available' : 'current';
+  const summary = `${app} ${version} • ${channel} • ${status} • ${PUBLISH === 'true' ? 'live' : 'preview'}`;
   console.log(summary);
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
   appendFileSync(process.env.GITHUB_OUTPUT, `build=${build}\nversion=${version}\nname=${name}\n`);

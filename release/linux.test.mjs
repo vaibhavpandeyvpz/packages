@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inputs, aptNeeded, outdated, recipe } from './linux.mjs';
+import { inputs, aptNeeded, outdated, recipe, snapApproved } from './linux.mjs';
 import { read, owner } from './packages.mjs';
 
 function mock(app, version, names) {
@@ -14,7 +14,7 @@ const apk = mock('apkstudio', '99.1.0', ['ApkStudio-99.1.0-x86_64.AppImage']);
 const debs = mock('hooman', '99.1.0', ['x64', 'arm64'].map(cpu => `hoomanjs-desktop-99.1.0-linux-${cpu}.deb`));
 const plan = inputs('hooman', debs);
 
-test('Linux rejects incomplete, pre-release, substituted and unsigned-digest inputs', () => {
+test('Linux rejects incomplete, pre-release, substituted and missing-digest inputs', () => {
   for (const change of [{ prerelease: true }, { tag_name: 'v1.1.1+linux' }, { assets: debs.assets.slice(0, 1) },
     ...[{ state: 'started' }, { browser_download_url: 'https://example.com' }, { digest: null }]
       .map(delta => ({ assets: [{ ...debs.assets[0], ...delta }, debs.assets[1]] }))]) {
@@ -46,6 +46,12 @@ test('Arch preserves makepkg variables, updates all digests and refuses changed 
     assert.equal(recipe(p, next, 'b'.repeat(64)), next);
     assert.throws(() => recipe(p, next.replace(p.files[0].hash, 'f'.repeat(64)), 'b'.repeat(64)));
   }
+});
+
+test('classic approval applies only to explicitly listed snap names', () => {
+  for (const value of ['', 'true', 'all', 'hooman-beta', 'apkstudio']) assert(!snapApproved('hooman', value));
+  assert(snapApproved('hooman', 'apkstudio, hooman'));
+  assert(snapApproved('apkstudio', 'apkstudio'));
 });
 
 test('current versions are skipped and a newer release wins even in unordered history', () => {
