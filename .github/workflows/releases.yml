@@ -1,0 +1,114 @@
+name: Release coordinator
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      app:
+        type: choice
+        options: [all, apkstudio, hooman]
+        default: all
+        description: Application
+      channel:
+        type: choice
+        options: [all, homebrew, scoop, chocolatey, winget]
+        default: all
+        description: Distribution channel
+      publish:
+        type: boolean
+        default: false
+        description: Publish changes after validation
+permissions:
+  contents: read
+concurrency:
+  group: stable-packages
+  cancel-in-progress: false
+env:
+  APP: ${{ inputs.app || 'all' }}
+  CHANNEL: ${{ inputs.channel || 'all' }}
+  PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
+jobs:
+  plan:
+    if: github.repository == 'vaibhavpandeyvpz/packages' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      digest: ${{ steps.plan.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node --test release/*.test.mjs
+      - id: plan
+        name: Compare releases and generate candidates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$PUBLISH" == true ]]; then
+            node release/coordinator.mjs plan
+          else
+            node release/coordinator.mjs preview
+          fi
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.jobs != '[]'
+        with:
+          name: candidates
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 7
+
+  verify:
+    needs: plan
+    if: needs.plan.outputs.jobs != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      TARGETS: ${{ matrix.apps }}
+      MANAGER: ${{ matrix.channel }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidates
+          path: candidate
+      - name: Install and remove candidate casks
+        if: runner.os == 'macOS'
+        run: bash release/check-mac.sh
+      - name: Check candidate Windows packages
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./release/check-windows.ps1
+
+  publish:
+    needs: [plan, verify]
+    if: github.event_name == 'schedule' || inputs.publish
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Recheck the tested plan and publish from clean sources
+        env:
+          TESTED_DIGEST: ${{ needs.plan.outputs.digest }}
+          GH_TOKEN: ${{ github.token }}
+          DISTRIBUTION_TOKEN: ${{ secrets.DISTRIBUTION_TOKEN }}
+          CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
+        run: node release/coordinator.mjs publish
