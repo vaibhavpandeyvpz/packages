@@ -5,9 +5,14 @@ if ($env:MANAGER -eq 'scoop') {
     & "$env:RUNNER_TEMP/install-scoop.ps1" -RunAsAdmin
     $env:Path = "$HOME\scoop\shims;$env:Path"
 }
-if ($env:MANAGER -eq 'winget' -and !(Get-Command winget -ErrorAction SilentlyContinue)) {
-    Install-Module Microsoft.WinGet.Client -Repository PSGallery -Scope CurrentUser -Force
-    Repair-WinGetPackageManager -Latest
+if ($env:MANAGER -eq 'winget') {
+    # Older clients reject the 1.28 schema URLs even for valid manifests.
+    if (!(Get-Command winget -ErrorAction SilentlyContinue) -or
+        [version](winget --version).TrimStart('v') -lt [version]'1.28.0') {
+        Install-Module Microsoft.WinGet.Client -Repository PSGallery -Scope CurrentUser -Force
+        Repair-WinGetPackageManager -Latest
+    }
+    winget --version
 }
 foreach ($id in $env:TARGETS.Split(',')) {
     if ($id -notin 'apkstudio','hooman') { throw "Unexpected app $id" }

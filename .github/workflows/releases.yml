@@ -54,7 +54,7 @@ jobs:
           else
             node release/coordinator.mjs preview
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.plan.outputs.jobs != '[]'
         with:
           name: candidates
@@ -78,7 +78,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: candidates
           path: candidate
