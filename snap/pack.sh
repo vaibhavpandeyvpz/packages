@@ -32,6 +32,27 @@ for id in "${apps[@]}"; do
   mkdir -p "$id"/meta/gui
   dpkg-deb -x "$src/$deb" "$id/root"
   mv "$id/root/opt" "$id/opt"
+  if [ "$id" = hooman ]; then
+    # npm's bundled commands can point to absolute paths on the CI runner.
+    npm="$id/opt/Hooman/resources/runtime/node_modules/npm/node_modules"
+    for link in "$npm"/.bin/*; do
+      [ -L "$link" ] || continue
+      target=$(readlink "$link")
+      case "$target" in
+        /opt/hostedtoolcache/node/*/lib/node_modules/npm/node_modules/*)
+          rel=${target#*/lib/node_modules/npm/node_modules/}
+          test -f "$npm/$rel"
+          ln -sfn "../$rel" "$link"
+          ;;
+      esac
+    done
+    while IFS= read -r -d '' link; do
+      case "$(realpath -e "$link")" in
+        "$tmp/$id"/*) ;;
+        *) echo "Broken or external link: $link" >&2; exit 1 ;;
+      esac
+    done < <(find "$id" -type l -print0)
+  fi
   img=$(find "$id/root/usr/share/icons" -name "$icon.png" | sort -Vr | head -1)
   install -m644 "$img" "$id/meta/gui/icon.png"
   mv "$id/root" "$tmp/$id-extra"
@@ -62,5 +83,5 @@ Terminal=false
 Categories=Development;
 EOF
   snap pack --check-skeleton "$id"
-  snap pack --compression=lzo "$id" "$out"
+  snap pack --compression=xz "$id" "$out"
 done
