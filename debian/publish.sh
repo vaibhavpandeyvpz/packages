@@ -39,6 +39,11 @@ for sig in InRelease Release.gpg; do
   gpgv --keyring "$PWD/../prior/vaibhavpandey.gpg" "${args[@]}"
 done
 if [[ $PUBLISH == true ]] && ! cmp -s Packages ../prior/Packages; then
+  backup="Packages-$(sha256sum ../prior/Packages | cut -d' ' -f1)"
+  if ! gh release view apt --json assets --jq '.assets[].name' | grep -Fx "$backup"; then
+    cp ../prior/Packages "$backup"
+    gh release upload apt "$backup"
+  fi
   gh release upload apt Packages Packages.gz Release Release.gpg --clobber
   gh release upload apt InRelease --clobber
 fi

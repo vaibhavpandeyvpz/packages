@@ -6,7 +6,9 @@ export GNUPGHOME
 GNUPGHOME=$(mktemp -d)
 trap 'gpgconf --kill gpg-agent || true; rm -rf "$GNUPGHOME"' EXIT
 printf '%s\n' "$SIGNING_KEY" | gpg --batch --import
-printf '%s' "$SIGNING_PASSWORD" >"$GNUPGHOME/pass"
+# These two keys were created using PowerShell's CRLF-terminated stdin.
+# Reproduce that input exactly when using GnuPG on Linux.
+printf '%s\r\n' "${SIGNING_PASSWORD%$'\r'}" >"$GNUPGHOME/pass"
 unset SIGNING_PASSWORD SIGNING_KEY
 cat >"$GNUPGHOME/sign" <<'EOF'
 #!/bin/sh

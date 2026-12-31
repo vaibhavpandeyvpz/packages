@@ -8,6 +8,7 @@ grep -Fx "Source: $NAME" "$changes"
 grep -Fx "Distribution: resolute" "$changes"
 debsign -p"$GNUPGHOME/sign" -k"$key" "$changes"
 gpg --export "$key" > "$GNUPGHOME/upload.gpg"
+for file in *.dsc *.buildinfo "$changes"; do gpgv --keyring "$GNUPGHOME/upload.gpg" "$file"; done
 dscverify --no-default-keyrings --keyring "$GNUPGHOME/upload.gpg" "$changes"
 args=(-s)
 if [[ $PUBLISH == true ]]; then args=(); fi
