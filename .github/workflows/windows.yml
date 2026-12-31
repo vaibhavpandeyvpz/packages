@@ -1,0 +1,55 @@
+name: Windows packages
+on:
+  workflow_dispatch:
+  push:
+    paths: ['bucket/**', 'chocolatey/**', '.github/workflows/windows.yml']
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        manager: [scoop, chocolatey]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install and remove Scoop packages
+        if: matrix.manager == 'scoop'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://get.scoop.sh -OutFile "$env:RUNNER_TEMP/install-scoop.ps1"
+          & "$env:RUNNER_TEMP/install-scoop.ps1" -RunAsAdmin
+          $env:Path = "$HOME\scoop\shims;$env:Path"
+          scoop bucket add vpz https://github.com/vaibhavpandeyvpz/packages
+          if ($LASTEXITCODE) { throw 'Bucket registration failed' }
+          scoop install vpz/apkstudio vpz/hooman
+          if ($LASTEXITCODE) { throw 'Install failed' }
+          ApkStudio-cli --help
+          if ($LASTEXITCODE) { throw 'APK Studio failed' }
+          $v = (Get-Item "$HOME\scoop\apps\hooman\current\Hooman.exe").VersionInfo.FileVersion
+          if (!$v.StartsWith((Get-Content bucket/hooman.json -Raw | ConvertFrom-Json).version)) { throw 'Incorrect Hooman version' }
+          scoop uninstall apkstudio hooman
+          if ($LASTEXITCODE) { throw 'Uninstall failed' }
+      - name: Pack, install and remove Chocolatey packages
+        if: matrix.manager == 'chocolatey'
+        shell: pwsh
+        run: |
+          foreach ($id in 'apkstudio','hooman') {
+            choco pack "chocolatey/$id/$id.nuspec" --outdir "$env:RUNNER_TEMP"
+            if ($LASTEXITCODE) { throw "Pack failed for $id" }
+            choco install $id --source "$env:RUNNER_TEMP" --no-progress -y
+            if ($LASTEXITCODE) { throw "Install failed for $id" }
+            if ($id -eq 'apkstudio') {
+              ApkStudio-cli --help
+              if ($LASTEXITCODE) { throw 'APK Studio failed' }
+            } elseif (!(Test-Path "$env:LOCALAPPDATA\Programs\hooman-desktop\Hooman.exe") -and !(Test-Path "$env:LOCALAPPDATA\Programs\Hooman\Hooman.exe")) {
+              Get-ChildItem "$env:LOCALAPPDATA\Programs" -Filter Hooman.exe -Recurse
+              throw 'Hooman executable missing'
+            }
+            choco uninstall $id -y
+            if ($LASTEXITCODE) { throw "Uninstall failed for $id" }
+          }
