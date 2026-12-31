@@ -38,6 +38,28 @@ scoop install vpz/hooman
 
 Open either app from the Start menu. APK Studio also provides `ApkStudio-cli --help`. Run `scoop update` before upgrading an app with `scoop update apkstudio` or `scoop update hooman`.
 
+## Arch Linux
+
+Download one of the [x86_64 packages](https://github.com/vaibhavpandeyvpz/packages/releases/tag/desktop-7.0.1-1.79.0) and verify its SHA-256 against the release digest. Install the downloaded file with pacman.
+
+```sh
+sudo pacman -U ./apkstudio-bin-7.0.1-1-x86_64.pkg.tar.zst
+sudo pacman -U ./hooman-desktop-bin-1.79.0-1-x86_64.pkg.tar.zst
+```
+
+To build locally, review the [PKGBUILDs](aur), then run `makepkg -si` in the directory for your app. Hooman also has an aarch64 recipe.
+
+## Chocolatey
+
+Download the [Windows packages](https://github.com/vaibhavpandeyvpz/packages/releases/tag/desktop-7.0.1-1.79.0) into a new folder, then run one of these commands from that folder in an elevated PowerShell session.
+
+```powershell
+choco install apkstudio --version=7.0.1 --source "$PWD"
+choco install hooman --version=1.79.0 --source "$PWD"
+```
+
+Chocolatey retrieves and verifies the upstream release during installation. The Hooman installer targets the current user's profile.
+
 ## AppImages
 
 Download [APK Studio for x64](https://github.com/vaibhavpandeyvpz/apkstudio/releases/latest) or [Hooman for x64 or ARM64](https://github.com/vaibhavpandeyvpz/hooman/releases/latest). Choose the AppImage for your CPU, mark it executable and open it. See the [APK Studio setup guide](https://vaibhavpandey.com/apkstudio/install.html) to configure Android tools.

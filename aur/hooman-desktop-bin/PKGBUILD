@@ -1,0 +1,27 @@
+# Maintainer: Vaibhav Pandey <contact@vaibhavpandey.com>
+pkgname=hooman-desktop-bin
+pkgver=1.79.0
+pkgrel=1
+pkgdesc="Local-first AI coding agent for desktop Linux"
+arch=('x86_64' 'aarch64')
+url="https://vaibhavpandey.com/hooman/"
+license=('MIT')
+depends=('gtk3' 'nss' 'alsa-lib' 'libxss' 'libxtst' 'libnotify' 'libsecret' 'libdrm' 'mesa' 'xdg-utils' 'at-spi2-core' 'util-linux-libs')
+optdepends=('git: work with Git projects' 'ollama: run local models')
+provides=("hooman-desktop=$pkgver")
+conflicts=('hooman-desktop')
+options=('!strip' '!debug')
+_base="https://github.com/vaibhavpandeyvpz/hooman"
+source=("LICENSE-$pkgver::https://raw.githubusercontent.com/vaibhavpandeyvpz/hooman/v$pkgver/LICENSE")
+source_x86_64=("$_base/releases/download/v$pkgver/hoomanjs-desktop-$pkgver-linux-x64.deb")
+source_aarch64=("$_base/releases/download/v$pkgver/hoomanjs-desktop-$pkgver-linux-arm64.deb")
+sha256sums=('d1ba433387551ff4b5b5583935a1cc8a4668aefb426aff00e346edb640699f87')
+sha256sums_x86_64=('97a04924ea5570f5c9184eeea15499378f2624fe26eabbf66400ba6165a17f66')
+sha256sums_aarch64=('4860ce406566b98457bd6a8dd53a0358f9401506ad2a8d024f18aafe8ca38248')
+
+package() {
+  bsdtar -xf data.tar.* -C "$pkgdir" ./opt ./usr/share/applications ./usr/share/icons
+  install -d "$pkgdir/usr/bin"
+  ln -s /opt/Hooman/hooman-desktop "$pkgdir/usr/bin/hooman-desktop"
+  install -Dm644 "LICENSE-$pkgver" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
