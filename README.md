@@ -66,6 +66,33 @@ Download [APK Studio for x64](https://github.com/vaibhavpandeyvpz/apkstudio/rele
 
 ## Maintainers
 
+### Desktop release coordinator
+
+The [Release coordinator](https://github.com/vaibhavpandeyvpz/packages/actions/workflows/releases.yml) checks the latest stable GitHub releases of APK Studio and Hooman hourly, at minute 17 UTC. It skips drafts and prereleases and expects a complete set of Windows and macOS assets for a `vMAJOR.MINOR.PATCH` tag. If several releases land between checks, the newest stable release wins.
+
+| Channel | When a version changes |
+| --- | --- |
+| Homebrew | Install the generated cask on Apple silicon and, for Hooman, Intel. Check the app version before updating [homebrew-tap](https://github.com/vaibhavpandeyvpz/homebrew-tap). |
+| Scoop | Install and uninstall the candidate manifest in a clean Windows job before updating this bucket. |
+| Chocolatey | Pack, install and remove the package, then update the recipe and submit from a clean runner. Check the exact version before every push and wait for approval of the previous recipe. |
+| WinGet | Wait for the initial submissions to merge. Validate one manifest set per app and verify the installer hash before opening a PR from the publisher's fork. Review pending and closed submissions before retrying. |
+
+Use **Run workflow** on `main` with publishing unchecked to test the current releases, including packages that are already current. Download the `candidates` artifact to inspect generated files. Select an app and channel to retry just that combination. Check **Publish changes after validation** to apply pending changes. Scheduled runs apply changes automatically. A successful submission can still be awaiting store moderation.
+
+Every selected check must pass before publication. The publisher regenerates the plan and compares it with the tested plan. A changed release, same-version checksum change, downgrade or concurrent edit stops the affected run. Inspect the job summary and rerun after resolving the conflict. If several channels are selected and one is unavailable, use a targeted run for the others.
+
+The repository token writes the bucket and Chocolatey recipes. Keep `CHOCOLATEY_API_KEY` and `DISTRIBUTION_TOKEN` in Actions secrets. The latter needs public repository access to update the tap, write branches in the WinGet fork and submit upstream PRs. Rotate before expiry. Manual runs check the GitHub identity and repository access and check that the Chocolatey secret is present. Installer tests run separately without publishing secrets.
+
+To preview locally with Node 24.2 or newer, run these commands from the repository root. Generated files go into the ignored `candidate/` directory. Use a clean checkout when comparing different selections.
+
+```sh
+node --test release/*.test.mjs
+node release/coordinator.mjs preview
+APP=hooman CHANNEL=winget node release/coordinator.mjs preview
+```
+
+### Linux packaging
+
 The Debian build script verifies the upstream binaries, extracts APK Studio into its own directory and keeps the Hooman Debian files unchanged. Run `bash debian/build.sh INPUT OUTPUT` in a clean amd64 Linux environment with dpkg-dev and gzip. Place the release files and APK Studio's license as `apkstudio-LICENSE` in INPUT. Sign the generated Release file before publishing the index. Keep signing credentials outside this repository.
 
 Run `bash ubuntu/build.sh APK_STUDIO_CHECKOUT OUTPUT` on Ubuntu 26.04 with the QHexView submodule initialized and the build dependencies from `ubuntu/apkstudio/debian/control`. The script creates an unsigned source package and a local test build. Launchpad requires a source upload signed with a key registered to the uploader.

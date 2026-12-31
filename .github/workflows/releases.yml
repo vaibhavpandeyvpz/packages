@@ -28,6 +28,23 @@ env:
   CHANNEL: ${{ inputs.channel || 'all' }}
   PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish }}
 jobs:
+  credentials:
+    if: github.repository == 'vaibhavpandeyvpz/packages' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check publishing access without making changes
+        env:
+          GH_TOKEN: ${{ secrets.DISTRIBUTION_TOKEN }}
+          HAS_CHOCOLATEY_KEY: ${{ secrets.CHOCOLATEY_API_KEY != '' }}
+        run: |
+          set -euo pipefail
+          test "$HAS_CHOCOLATEY_KEY" = true
+          test "$(gh api user --jq .login)" = vaibhavpandeyvpz
+          for repo in homebrew-tap winget-pkgs; do
+            test "$(gh api "repos/vaibhavpandeyvpz/$repo" --jq .permissions.push)" = true
+          done
+
   plan:
     if: github.repository == 'vaibhavpandeyvpz/packages' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

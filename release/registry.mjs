@@ -82,23 +82,29 @@ export async function updateRepo(repo, branchSha, files, message, token) {
 }
 
 export async function submitWinget({ app, version, files }, token) {
+  assert(token, 'Configure DISTRIBUTION_TOKEN');
   const branch = `release-${app}-${version}`;
   const head = owner + ':' + branch;
   const title = `Update: VaibhavPandey.${apps[app].name} to ${version}`;
   const pulls = await github(`/repos/${upstream}/pulls?state=all&head=${head}`);
   if (pulls.length) return console.log('Existing submission', pulls[0].html_url);
   const ref = await github(`/repos/${fork}/git/ref/heads/${branch}`, { optional: true });
-  const parent = await github(`/repos/${upstream}/git/commits/${ref
-    ? (await github(`/repos/${fork}/git/commits/${ref.object.sha}`)).parents[0].sha
-    : (await github(`/repos/${upstream}/git/ref/heads/master`)).object.sha}`);
-  const next = await commit(fork, parent, files, title, token);
   if (!ref) {
+    const base = await github(`/repos/${upstream}/git/ref/heads/master`);
+    const parent = await github(`/repos/${upstream}/git/commits/${base.object.sha}`);
+    const next = await commit(fork, parent, files, title, token);
     await github(`/repos/${fork}/git/refs`, {
       method: 'POST', token, body: { ref: 'refs/heads/' + branch, sha: next.sha },
     });
   } else {
-    const existing = await github(`/repos/${fork}/git/commits/${ref.object.sha}`);
-    assert(existing.parents.length === 1 && existing.tree.sha === next.tree.sha, 'WinGet branch differs from validated files');
+    // Recover if branch creation succeeded but opening the PR failed.
+    const existing = await github(`/repos/${fork}/commits/${ref.object.sha}`);
+    assert(existing.parents.length === 1 && existing.files.length === Object.keys(files).length);
+    for (const file of existing.files) {
+      assert(file.status === 'added' && Object.hasOwn(files, file.filename), 'Unexpected WinGet changes');
+      const blob = await github(`/repos/${fork}/git/blobs/${file.sha}`);
+      assert.equal(Buffer.from(blob.content, 'base64').toString('utf8'), files[file.filename]);
+    }
   }
   const pr = await github(`/repos/${upstream}/pulls`, {
     method: 'POST', token, body: {

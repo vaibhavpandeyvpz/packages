@@ -96,7 +96,7 @@ async function publish({ tapSha, entries }) {
         throw new Error(`Chocolatey ${args[0]} failed for ${nupkg}. Check the exact version before retrying.`);
       }
     };
-    run(['pack', spec]);
+    run(['pack', spec, '--outdir', process.cwd()]);
     run(['push', nupkg, '--source=https://push.chocolatey.org/', '--key=' + env.CHOCOLATEY_API_KEY]);
     console.log('Submitted ' + nupkg);
   }
