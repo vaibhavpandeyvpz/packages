@@ -57,18 +57,18 @@ brew install --cask vaibhavpandeyvpz/tap/hooman
 
 ## Chocolatey
 
-Check the moderation status of [APK Studio](https://community.chocolatey.org/packages/apkstudio) or [Hooman](https://community.chocolatey.org/packages/hooman). Once approved, install from an elevated PowerShell session.
+Open PowerShell as administrator and run the command for [APK Studio](https://community.chocolatey.org/packages/apkstudio) or [Hooman](https://community.chocolatey.org/packages/hooman).
 
 ```powershell
 choco install apkstudio
 choco install hooman
 ```
 
-While packages are in review, download the [APK Studio package](https://github.com/vaibhavpandeyvpz/packages/releases/download/desktop-7.0.1-1.79.0/apkstudio.7.0.1.nupkg) or [Hooman package](https://github.com/vaibhavpandeyvpz/packages/releases/download/desktop-7.0.1-1.79.0/hooman.1.79.0.nupkg) into an empty folder. From that folder, add `--source "$PWD"` to the matching command.
+To install from a local file, download the [APK Studio package](https://github.com/vaibhavpandeyvpz/packages/releases/download/desktop-7.0.1-1.79.0/apkstudio.7.0.1.nupkg) or [Hooman package](https://github.com/vaibhavpandeyvpz/packages/releases/download/desktop-7.0.1-1.79.0/hooman.1.79.0.nupkg) into an empty folder. From that folder, add `--source "$PWD"` to the matching command.
 
 ## WinGet
 
-Once Microsoft merges the [APK Studio submission](https://github.com/microsoft/winget-pkgs/pull/522854) or the [Hooman submission](https://github.com/microsoft/winget-pkgs/pull/522825) and the package appears in the catalog, run the matching command.
+Run the command for your app in Windows Terminal.
 
 ```powershell
 winget install --exact --id VaibhavPandey.APKStudio
@@ -85,9 +85,9 @@ The [Release coordinator](https://github.com/vaibhavpandeyvpz/packages/actions/w
 | --- | --- |
 | Homebrew | Install the generated cask on Apple silicon and, for Hooman, Intel. Check the app version before updating [homebrew-tap](https://github.com/vaibhavpandeyvpz/homebrew-tap). |
 | Chocolatey | Pack, install and remove the package, then update the recipe and submit from a clean runner. Check the exact version before every push and wait for approval of the previous recipe. |
-| WinGet | Wait for the initial submissions to merge. Validate one manifest set per app and verify the installer hash before opening a PR from the publisher's fork. Review pending and closed submissions before retrying. |
+| WinGet | Validate one manifest set per app and verify the installer hash before opening a PR from the publisher's fork. Check existing pull requests before retrying. |
 
-Use **Run workflow** on `main` with publishing unchecked to test the current releases, including packages that are already current. Download the `candidates` artifact to inspect generated files. Select an app and channel to retry just that combination. Check **Publish changes after validation** to apply pending changes. Scheduled runs apply changes automatically. A successful submission can still be awaiting store moderation.
+Use **Run workflow** on `main` with publishing unchecked to test the current releases, including packages that are already current. Download the `candidates` artifact to inspect generated files. Select an app and channel to retry just that combination. Check **Publish changes after validation** to apply pending changes. Scheduled runs apply changes automatically.
 
 Every selected check must pass before publication. The publisher regenerates the plan and compares it with the tested plan. A changed release, same-version checksum change, downgrade or concurrent edit stops the affected run. Inspect the job summary and rerun after resolving the conflict. If several channels are selected and one is unavailable, use a targeted run for the others.
 
