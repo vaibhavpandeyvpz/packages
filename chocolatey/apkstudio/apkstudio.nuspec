@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>apkstudio</id>
+    <version>7.0.1</version>
+    <title>APK Studio</title>
+    <authors>Vaibhav Pandey</authors>
+    <owners>Vaibhav Pandey</owners>
+    <projectUrl>https://vaibhavpandey.com/apkstudio/</projectUrl>
+    <packageSourceUrl>https://github.com/vaibhavpandeyvpz/packages/tree/main/chocolatey/apkstudio</packageSourceUrl>
+    <projectSourceUrl>https://github.com/vaibhavpandeyvpz/apkstudio</projectSourceUrl>
+    <docsUrl>https://vaibhavpandey.com/apkstudio/</docsUrl>
+    <bugTrackerUrl>https://github.com/vaibhavpandeyvpz/apkstudio/issues</bugTrackerUrl>
+    <licenseUrl>https://github.com/vaibhavpandeyvpz/apkstudio/blob/v7.0.1/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <iconUrl>https://raw.githubusercontent.com/vaibhavpandeyvpz/apkstudio/v7.0.1/docs/assets/icon.png</iconUrl>
+    <tags>android apk ide smali qt x64</tags>
+    <summary>Desktop IDE for inspecting, editing, rebuilding and signing Android apps.</summary>
+    <description>APK Studio is an open-source desktop ide for inspecting, editing, rebuilding and signing android apps. Browse Android manifests and resources, inspect Smali and install APKs on a connected device. Configure the Android tools in the application before rebuilding. Run ApkStudio-cli --help for command-line usage.
+
+This package downloads the official Windows x64 release and verifies its SHA-256 checksum.</description>
+    <releaseNotes>https://github.com/vaibhavpandeyvpz/apkstudio/releases/tag/v7.0.1</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

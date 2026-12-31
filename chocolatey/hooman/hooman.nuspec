@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>hooman</id>
+    <version>1.79.0</version>
+    <title>Hooman</title>
+    <authors>Vaibhav Pandey</authors>
+    <owners>Vaibhav Pandey</owners>
+    <projectUrl>https://vaibhavpandey.com/hooman/</projectUrl>
+    <packageSourceUrl>https://github.com/vaibhavpandeyvpz/packages/tree/main/chocolatey/hooman</packageSourceUrl>
+    <projectSourceUrl>https://github.com/vaibhavpandeyvpz/hooman</projectSourceUrl>
+    <docsUrl>https://vaibhavpandey.com/hooman/</docsUrl>
+    <bugTrackerUrl>https://github.com/vaibhavpandeyvpz/hooman/issues</bugTrackerUrl>
+    <licenseUrl>https://github.com/vaibhavpandeyvpz/hooman/blob/v1.79.0/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <iconUrl>https://raw.githubusercontent.com/vaibhavpandeyvpz/hooman/v1.79.0/src/desktop/build/icon.png</iconUrl>
+    <tags>ai coding agent ollama developer x64</tags>
+    <summary>Local-first AI coding agent for editing code and running tests with local or hosted models.</summary>
+    <description>Hooman is an open-source local-first AI coding agent for editing code and running tests with local or hosted models. Use a local model through Ollama or connect a hosted provider. Review file changes and run project checks from the desktop application. The Windows installer runs per user.
+
+This package downloads the official Windows x64 release and verifies its SHA-256 checksum.</description>
+    <releaseNotes>https://github.com/vaibhavpandeyvpz/hooman/releases/tag/v1.79.0</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>
