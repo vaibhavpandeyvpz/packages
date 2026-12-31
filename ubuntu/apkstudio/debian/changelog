@@ -1,0 +1,5 @@
+apkstudio (7.0.1-1~ppa1~resolute1) resolute; urgency=medium
+
+  * Package APK Studio 7.0.1 and the upstream QHexView revision for Ubuntu.
+
+ -- Vaibhav Pandey <contact@vaibhavpandey.com>  Thu, 31 Dec 2026 09:20:00 +0000

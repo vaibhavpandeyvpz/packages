@@ -1,0 +1,16 @@
+Source: apkstudio
+Section: devel
+Priority: optional
+Maintainer: Vaibhav Pandey <contact@vaibhavpandey.com>
+Build-Depends: debhelper-compat (= 13), cmake, qt6-base-dev (>= 6.10), qt6-base-private-dev, qt6-svg-dev, libgl-dev, libxkbcommon-dev
+Standards-Version: 4.7.0
+Homepage: https://vaibhavpandey.com/apkstudio/
+Rules-Requires-Root: no
+
+Package: apkstudio
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, qt6-qpa-plugins, qt6-image-formats-plugins
+Recommends: adb, default-jre, apksigner, zipalign
+Description: Desktop IDE for Android applications
+ Inspect Android application packages, edit manifests and resources,
+ and use external tools to rebuild, sign and install Android apps.

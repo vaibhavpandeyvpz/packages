@@ -67,3 +67,7 @@ Download [APK Studio for x64](https://github.com/vaibhavpandeyvpz/apkstudio/rele
 ## Maintainers
 
 The Debian build script verifies the upstream binaries, extracts APK Studio into its own directory and keeps the Hooman Debian files unchanged. Run `bash debian/build.sh INPUT OUTPUT` in a clean amd64 Linux environment with dpkg-dev and gzip. Place the release files and APK Studio's license as `apkstudio-LICENSE` in INPUT. Sign the generated Release file before publishing the index. Keep signing credentials outside this repository.
+
+Run `bash ubuntu/build.sh APK_STUDIO_CHECKOUT OUTPUT` on Ubuntu 26.04 with the QHexView submodule initialized and the build dependencies from `ubuntu/apkstudio/debian/control`. The script creates an unsigned source package and a local test build. Launchpad requires a source upload signed with a key registered to the uploader.
+
+Run `bash snap/pack.sh VERIFIED_DEB_DIRECTORY OUTPUT amd64` to pack both desktop applications or use `arm64` for Hooman. These are classic snaps because they need host developer tools and project access. Store publication requires a separate review.

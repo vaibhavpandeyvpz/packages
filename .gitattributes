@@ -1,0 +1,6 @@
+*.sh text eol=lf
+PKGBUILD text eol=lf
+.SRCINFO text eol=lf
+**/debian/** text eol=lf
+*.json text eol=lf
+*.ps1 text eol=crlf

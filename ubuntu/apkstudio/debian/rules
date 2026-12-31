@@ -1,0 +1,11 @@
+#!/usr/bin/make -f
+%:
+	dh $@ --buildsystem=cmake
+
+override_dh_auto_configure:
+	dh_auto_configure -- -DQHEXVIEW_BUILD_EXAMPLE=OFF -DBUILD_TESTING=OFF
+
+override_dh_auto_install:
+	dh_auto_install
+	mv debian/apkstudio/usr/bin/ApkStudio debian/apkstudio/usr/bin/apkstudio
+	sed -i -e 's/^Exec=.*/Exec=apkstudio %F/' -e 's/^Name=.*/Name=APK Studio/' debian/apkstudio/usr/share/applications/apkstudio.desktop
