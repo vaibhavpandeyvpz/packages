@@ -39,6 +39,10 @@ for (const app of ['hooman', 'apkstudio']) {
     assert(files.every(s => s.includes('PackageVersion: ' + r.version)));
     assert(files.some(s => s.includes(r.win.hash) && s.includes(r.win.url)));
     assert(files.some(s => s.includes('releases/tag/v' + r.version)));
+    if (app === 'hooman') {
+      const locale = files.find(s => s.includes('ManifestType: defaultLocale'));
+      assert.match(locale, /^PrivacyUrl: https:\/\/vaibhavpandey\.com\/hooman\/privacy\/$/m);
+    }
   });
 
   test(app + ' rejects same-version replacements and downgrades', () => {
